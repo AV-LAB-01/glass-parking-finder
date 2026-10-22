@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="mrbd-web-app-capable" content="yes">
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0985K3ZXDR"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0985K3ZXDR');</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=600,height=600,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#84CC16">
+<meta name="description" content="AR parking finder for smart glasses. Find nearest parking spots with real-time HUD overlay, compass arrows, and meter reminders.">
+<meta name="keywords" content="AR parking, smart glasses, HUD, Meta Ray-Ban, parking finder, navigation">
+<meta name="author" content="AeternusVita">
+<meta name="robots" content="index, follow">
+
+<!-- Open Graph -->
+<meta property="og:title" content="Glass Parking Finder — AR HUD">
+<meta property="og:description" content="Find nearest parking spots with AR arrows on your smart glasses.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://aeternusvita.io/wearables/parking-finder">
+<meta property="og:image" content="https://aeternusvita.io/wearables/parking-finder/og.png">
+<meta property="og:site_name" content="AeternusVita Wearables">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Glass Parking Finder — AR HUD">
+<meta name="twitter:description" content="Find nearest parking spots with AR arrows on your smart glasses.">
+<meta name="twitter:image" content="https://aeternusvita.io/wearables/parking-finder/og.png">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<title>Glass Parking Finder — AR HUD</title>
+
+<style>
+/* === RESET & BASE === */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:600px;height:600px;overflow:hidden;background:#000;color:#fff;font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+#app{width:600px;height:600px;position:relative;overflow:hidden}
+
+/* === UTILS === */
+.hidden{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+/* === SCREEN SYSTEM === */
+.screen{position:absolute;inset:0;width:600px;height:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s}
+.screen.active{opacity:1;pointer-events:auto}
+
+/* === TYPOGRAPHY === */
+h1{font-size:26px;color:#84CC16;margin-bottom:8px;letter-spacing:-0.5px}
+h2{font-size:20px;color:#84CC16;margin-bottom:10px}
+p{font-size:14px;opacity:.85;line-height:1.4}
+.small{font-size:11px;opacity:.6}
+.accent{color:#84CC16}
+.error{color:#FF4444}
+
+/* === BUTTONS === */
+.btn{background:#84CC16;color:#000;border:none;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:transform .1s,opacity .2s}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-outline{background:transparent;color:#84CC16;border:1px solid #84CC16}
+.btn-ghost{background:transparent;color:#fff;opacity:.7}
+.btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center}
+
+/* === INPUTS === */
+input,select{background:#111;border:1px solid #333;color:#fff;padding:8px 10px;border-radius:6px;font-size:13px;width:100%;max-width:220px}
+input:focus,select:focus{outline:none;border-color:#84CC16}
+
+/* === LOADING SCREEN === */
+#screen-loading{background:#000}
+.spinner{width:40px;height:40px;border:3px solid #222;border-top-color:#84CC16;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* === AUTH SCREEN === */
+#screen-auth{background:#000}
+.auth-box{width:340px;text-align:center}
+.auth-box p{margin-bottom:16px}
+.auth-inputs{display:flex;flex-direction:column;gap:10px;align-items:center;margin-bottom:16px}
+
+/* === PAYWALL SCREEN === */
+#screen-paywall{background:#000}
+.paywall-box{width:360px;text-align:center}
+.paywall-price{font-size:32px;color:#84CC16;font-weight:700;margin:8px 0}
+.paywall-features{text-align:left;display:inline-block;margin:12px 0}
+.paywall-features li{margin:6px 0;font-size:13px;opacity:.9}
+
+/* === MAIN HUD === */
+#screen-hud{background:transparent;justify-content:flex-start;padding:0}
+
+/* Top bar */
+.hud-top{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,rgba(0,0,0,.7),rgba(0,0,0,0));z-index:10}
+.hud-top .left,.hud-top .right{display:flex;align-items:center;gap:10px}
+.hud-top .icon-btn{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.08);border:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px}
+.hud-top .icon-btn:hover{background:rgba(255,255,255,.15)}
+
+/* AR Viewport */
+.ar-viewport{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1}
+.ar-ring{width:280px;height:280px;border-radius:50%;border:2px solid rgba(0,212,170,.15);position:relative}
+.ar-crosshair{position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%)}
+.ar-crosshair::before,.ar-crosshair::after{content:'';position:absolute;background:#84CC16;opacity:.6}
+.ar-crosshair::before{left:5px;top:0;width:2px;height:12px}
+.ar-crosshair::after{left:0;top:5px;width:12px;height:2px}
+
+/* Arrow container */
+.arrow-box{position:absolute;left:50%;top:50%;width:0;height:0;transform:translate(-50%,-50%)}
+#ar-arrow{width:60px;height:60px;position:absolute;left:-30px;top:-80px;transform-origin:center 80px;transition:transform .2s;filter:drop-shadow(0 0 6px rgba(0,212,170,.5))}
+#ar-arrow svg{width:100%;height:100%}
+
+/* Spot info card */
+.spot-card{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);width:320px;background:rgba(0,0,0,.72);backdrop-filter:blur(10px);border:1px solid rgba(0,212,170,.25);border-radius:14px;padding:12px 14px;z-index:10;text-align:center}
+.spot-card .spot-name{font-size:15px;font-weight:600;color:#84CC16;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot-card .spot-meta{font-size:12px;opacity:.8;display:flex;align-items:center;justify-content:center;gap:12px}
+.spot-card .spot-meta span{display:flex;align-items:center;gap:4px}
+.spot-card .spot-actions{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.spot-card .spot-actions .btn{padding:6px 12px;font-size:12px}
+
+/* Bottom nav */
+.hud-bottom{position:absolute;bottom:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-around;padding:0 10px;background:linear-gradient(0deg,rgba(0,0,0,.8),rgba(0,0,0,0));z-index:10}
+.hud-bottom .nav-btn{flex:1;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:none;color:#fff;opacity:.5;cursor:pointer;font-size:10px;transition:opacity .2s}
+.hud-bottom .nav-btn svg{width:20px;height:20px}
+.hud-bottom .nav-btn.active{opacity:1;color:#84CC16}
+
+/* Compass strip */
+.compass-strip{position:absolute;top:46px;left:50%;transform:translateX(-50%);width:260px;height:24px;background:rgba(0,0,0,.5);border-radius:12px;overflow:hidden;z-index:9}
+.compass-inner{position:absolute;top:0;left:50%;height:100%;display:flex;align-items:center;font-size:11px;font-weight:600;white-space:nowrap;transition:transform .2s}
+.compass-tick{display:inline-block;width:40px;text-align:center;opacity:.5}
+.compass-tick.major{opacity:1;font-size:13px}
+
+/* === LIST PANEL === */
+.panel{position:absolute;inset:0;background:rgba(0,0,0,.92);z-index:20;display:flex;flex-direction:column;padding:14px;opacity:0;pointer-events:none;transition:opacity .25s}
+.panel.open{opacity:1;pointer-events:auto}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.panel-header h2{font-size:16px}
+.panel-scroll{flex:1;overflow-y:auto;overflow-x:hidden}
+.panel-scroll::-webkit-scrollbar{width:4px}
+.panel-scroll::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
+
+/* Spot list item */
+.spot-item{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.05);border-radius:10px;margin-bottom:8px;cursor:pointer;transition:background .15s}
+.spot-item:hover{background:rgba(255,255,255,.1)}
+.spot-item .si-icon{width:32px;height:32px;border-radius:8px;background:rgba(0,212,170,.12);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.spot-item .si-info{flex:1;min-width:0}
+.spot-item .si-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot-item .si-meta{font-size:11px;opacity:.6;margin-top:2px}
+.spot-item .si-dist{font-size:12px;color:#84CC16;font-weight:600;flex-shrink:0}
+
+/* === TIMER PANEL === */
+.timer-display{font-size:48px;font-weight:700;color:#84CC16;text-align:center;margin:20px 0;font-variant-numeric:tabular-nums}
+.timer-inputs{display:flex;gap:10px;justify-content:center;margin-bottom:16px}
+.timer-inputs input{width:70px;text-align:center;font-size:18px}
+
+/* === FAVORITES EMPTY === */
+.empty-state{text-align:center;opacity:.5;padding:40px 20px}
+
+/* === GDPR BANNER === */
+#gdpr-banner{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.95);border-top:1px solid #333;padding:12px 14px;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;transform:translateY(100%);transition:transform .3s}
+#gdpr-banner.show{transform:translateY(0)}
+#gdpr-banner .gdpr-btns{display:flex;gap:8px}
+
+/* === TOAST === */
+#toast{position:absolute;top:50px;left:50%;transform:translateX(-50%) translateY(-20px);background:rgba(0,212,170,.15);border:1px solid rgba(0,212,170,.3);color:#84CC16;padding:8px 16px;border-radius:20px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:60}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* === PROMO BANNER === */
+.promo{position:fixed;top:0;width:100%;background:#84CC1622;padding:5px;text-align:center;font-size:10px;z-index:100}
+.promo a{color:#84CC16;text-decoration:none}
+
+/* === RTL SUPPORT === */
+[dir="rtl"] .spot-item{flex-direction:row-reverse}
+[dir="rtl"] .spot-item .si-info{text-align:right}
+[dir="rtl"] .hud-top{direction:rtl}
+
+/* === ANIMATIONS === */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.pulse{animation:pulse 2s infinite}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- GDPR Banner -->
+<div id="gdpr-banner">
+  <span id="gdpr-text">We use cookies and location data to find parking near you.</span>
+  <div class="gdpr-btns">
+    <button class="btn btn-ghost" id="gdpr-decline" style="padding:6px 12px;font-size:11px">Decline</button>
+    <button class="btn" id="gdpr-accept" style="padding:6px 12px;font-size:11px">Accept</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Promo -->
+<div class="promo"><a href="https://aeternusvita.io/wearables" target="_blank" rel="noopener">More AV Glass Apps →</a></div>
+
+<!-- ===== SCREENS ===== -->
+
+<!-- Loading -->
+<div class="screen active" id="screen-loading">
+  <div class="spinner"></div>
+  <h1 id="t-loading">Glass Parking</h1>
+  <p class="small" id="t-loading-sub">Initializing AR HUD…</p>
+</div>
+
+<!-- Auth -->
+<div class="screen" id="screen-auth">
+  <div class="auth-box">
+    <h1 id="t-auth-title">Sign In</h1>
+    <p id="t-auth-desc">Sync favorites across devices.</p>
+    <div class="auth-inputs">
+      <input type="email" id="auth-email" placeholder="Email" autocomplete="email">
+      <input type="password" id="auth-password" placeholder="Password" autocomplete="current-password">
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="btn-signin" onclick="authSignIn()">Sign In</button>
+      <button class="btn btn-outline" id="btn-signup" onclick="authSignUp()">Sign Up</button>
+    </div>
+    <button class="btn btn-ghost" style="margin-top:10px;font-size:12px" id="btn-skip-auth" onclick="skipAuth()">Continue as Guest</button>
+  </div>
+</div>
+
+<!-- Paywall -->
+<div class="screen" id="screen-paywall">
+  <div class="paywall-box">
+    <h1 id="t-pay-title">Go Premium</h1>
+    <p id="t-pay-desc">You've used your 5 free searches.</p>
+    <div class="paywall-price">$0.99<span style="font-size:14px;opacity:.7">/mo</span></div>
+    <ul class="paywall-features" id="t-pay-features">
+      <li>Unlimited parking searches</li>
+      <li>AR compass navigation</li>
+      <li>Meter expiry reminders</li>
+      <li>Save unlimited favorites</li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn" id="btn-stripe" onclick="openStripe()">Subscribe</button>
+      <button class="btn btn-outline" id="btn-pay-back" onclick="showScreen('screen-hud')">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main HUD -->
+<div class="screen" id="screen-hud">
+  <!-- Top bar -->
+  <div class="hud-top">
+    <div class="left">
+      <button class="icon-btn" id="btn-menu" onclick="togglePanel('panel-menu')" aria-label="Menu">☰</button>
+      <span class="small" id="hud-status" style="color:#84CC16">● GPS</span>
+    </div>
+    <div class="right">
+      <button class="icon-btn" onclick="togglePanel('panel-favorites')" aria-label="Favorites">★</button>
+      <button class="icon-btn" onclick="togglePanel('panel-timer')" aria-label="Timer">⏱</button>
+    </div>
+  </div>
+
+  <!-- Compass strip -->
+  <div class="compass-strip" id="compass-strip">
+    <div class="compass-inner" id="compass-inner">
+      <span class="compass-tick">W</span><span class="compass-tick">NW</span><span class="compass-tick major">N</span><span class="compass-tick">NE</span><span class="compass-tick">E</span><span class="compass-tick">SE</span><span class="compass-tick major">S</span><span class="compass-tick">SW</span><span class="compass-tick">W</span><span class="compass-tick">NW</span><span class="compass-tick major">N</span><span class="compass-tick">NE</span>
+    </div>
+  </div>
+
+  <!-- AR Viewport -->
+  <div class="ar-viewport">
+    <div class="ar-ring">
+      <div class="ar-crosshair"></div>
+      <div class="arrow-box">
+        <div id="ar-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#84CC16" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5M5 12l7-7 7 7"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spot Card -->
+  <div class="spot-card" id="spot-card">
+    <div class="spot-name" id="spot-name">Searching…</div>
+    <div class="spot-meta">
+      <span id="spot-dist">-- m</span>
+      <span id="spot-type">--</span>
+      <span id="spot-cap">--</span>
+    </div>
+    <div class="spot-actions">
+      <button class="btn" style="padding:6px 12px;font-size:12px" id="btn-nav" onclick="openNavigation()">Navigate</button>
+      <button class="btn btn-outline" style="padding:6px 12px;font-size:12px" id="btn-fav" onclick="toggleFavoriteCurrent()">★ Save</button>
+    </div>
+  </div>
+
+  <!-- Bottom nav -->
+  <div class="hud-bottom">
+    <button class="nav-btn active" onclick="searchNearby()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span id="t-nav-search">Search</span>
+    </button>
+    <button class="nav-btn" onclick="cycleSpot(-1)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      <span id="t-nav-prev">Prev</span>
+    </button>
+    <button class="nav-btn" onclick="cycleSpot(1)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+      <span id="t-nav-next">Next</span>
+    </button>
+    <button class="nav-btn" onclick="togglePanel('panel-list')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      <span id="t-nav-list">List</span>
+    </button>
+  </div>
+
+  <!-- Panels -->
+  <!-- Spot List Panel -->
+  <div class="panel" id="panel-list">
+    <div class="panel-header">
+      <h2 id="t-list-title">Nearby Parking</h2>
+      <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="togglePanel('panel-list')">✕</button>
+    </div>
+    <div class="panel-scroll" id="list-container"></div>
+  </div>
+
+  <!-- Favorites Panel -->
+  <div class="panel" id="panel-favorites">
+    <div class="panel-header">
+      <h2 id="t-fav-title">Favorites</h2>
+      <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="togglePanel('panel-favorites')">✕</button>
+    </div>
+    <div class="panel-scroll" id="favorites-container"></div>
+  </div>
+
+  <!-- Timer Panel -->
+  <div class="panel" id="panel-timer">
+    <div class="panel-header">
+      <h2 id="t-timer-title">Meter Timer</h2>
+      <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="togglePanel('panel-timer')">✕</button>
+    </div>
+    <div style="text-align:center;padding-top:20px">
+      <div class="timer-display" id="timer-display">00:00</div>
+      <div class="timer-inputs">
+        <input type="number" id="timer-h" min="0" max="23" value="0" placeholder="H">
+        <input type="number" id="timer-m" min="0" max="59" value="30" placeholder="M">
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-timer-start" onclick="startTimer()">Start</button>
+        <button class="btn btn-outline" id="btn-timer-stop" onclick="stopTimer()">Stop</button>
+      </div>
+      <p class="small" style="margin-top:14px" id="t-timer-note">Set a reminder before your meter expires.</p>
+    </div>
+  </div>
+
+  <!-- Menu Panel -->
+  <div class="panel" id="panel-menu">
+    <div class="panel-header">
+      <h2 id="t-menu-title">Settings</h2>
+      <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="togglePanel('panel-menu')">✕</button>
+    </div>
+    <div class="panel-scroll">
+      <div style="display:flex;flex-direction:column;gap:14px;padding:4px">
+        <div>
+          <label class="small" style="display:block;margin-bottom:6px" id="t-lang-label">Language</label>
+          <select id="lang-select" onchange="changeLocale(this.value)">
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="it">Italiano</option>
+            <option value="pt">Português</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="ar">العربية</option>
+          </select>
+        </div>
+        <div>
+          <label class="small" style="display:block;margin-bottom:6px" id="t-radius-label">Search Radius</label>
+          <select id="radius-select" onchange="setRadius(this.value)">
+            <option value="250">250 m</option>
+            <option value="500" selected>500 m</option>
+            <option value="1000">1 km</option>
+            <option value="2000">2 km</option>
+          </select>
+        </div>
+        <div>
+          <button class="btn btn-outline" style="width:100%" onclick="showScreen('screen-auth')" id="t-menu-auth">Account</button>
+        </div>
+        <div>
+          <button class="btn btn-outline" style="width:100%" onclick="togglePanel('panel-legal');togglePanel('panel-menu')" id="t-menu-legal">Legal & Privacy</button>
+        </div>
+        <div>
+          <a class="btn btn-ghost" style="width:100%;display:block;text-align:center;font-size:12px;text-decoration:none" href="demo.html">📱 Phone Demo (no glasses needed)</a>
+        </div>
+        <div>
+          <button class="btn btn-ghost" style="width:100%;font-size:12px" onclick="logout()" id="t-menu-logout">Sign Out</button>
+        </div>
+        <p class="small" style="text-align:center;margin-top:10px">Glass Parking Finder v3.0</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legal Panel -->
+  <div class="panel" id="panel-legal">
+    <div class="panel-header">
+      <h2 id="t-legal-title">Legal & Privacy</h2>
+      <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="togglePanel('panel-legal')">✕</button>
+    </div>
+    <div class="panel-scroll" style="font-size:12px;line-height:1.6;opacity:.9">
+      <h3 style="color:#84CC16;margin:10px 0 6px">Privacy Policy</h3>
+      <p>We collect your geolocation solely to find nearby parking. Location data is processed on-device and never stored on our servers unless you create an account and opt in to sync favorites.</p>
+      <h3 style="color:#84CC16;margin:10px 0 6px">Terms of Service</h3>
+      <p>Use this app at your own risk while driving. Always follow local traffic laws. Parking data is sourced from OpenStreetMap and may be inaccurate or incomplete.</p>
+      <h3 style="color:#84CC16;margin:10px 0 6px">GDPR</h3>
+      <p>You have the right to access, rectify, and erase your data. Contact privacy@aeternusvita.io for data requests. You may withdraw consent to location processing at any time via your browser settings.</p>
+      <h3 style="color:#84CC16;margin:10px 0 6px">Cookies</h3>
+      <p>We use essential cookies for auth and preferences. Analytics cookies are optional and require consent.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<script src="parking-utils.js"></script>
+<script>
+const PU = window.ParkingUtils;
+/* ==========================
+   GLASS PARKING FINDER V3
+   Vanilla JS | 600x600 HUD
+   ========================== */
+
+// === I18N ===
+const I18N = {
+  en: {
+    loading:'Glass Parking', loadingSub:'Initializing AR HUD…', authTitle:'Sign In', authDesc:'Sync favorites across devices.',
+    signin:'Sign In', signup:'Sign Up', skipAuth:'Continue as Guest', payTitle:'Go Premium', payDesc:'You\'ve used your 5 free searches.',
+    payFeatures:['Unlimited parking searches','AR compass navigation','Meter expiry reminders','Save unlimited favorites'],
+    subscribe:'Subscribe', back:'Back', navSearch:'Search', navPrev:'Prev', navNext:'Next', navList:'List',
+    listTitle:'Nearby Parking', favTitle:'Favorites', timerTitle:'Meter Timer', menuTitle:'Settings',
+    langLabel:'Language', radiusLabel:'Search Radius', menuAuth:'Account', menuLegal:'Legal & Privacy', menuLogout:'Sign Out',
+    legalTitle:'Legal & Privacy', timerNote:'Set a reminder before your meter expires.',
+    start:'Start', stop:'Stop', save:'★ Save', saved:'★ Saved', navigate:'Navigate',
+    searching:'Searching…', noGps:'Waiting for GPS…', noResults:'No parking nearby', free:'Free', paid:'Paid', garage:'Garage',
+    street:'Street', capacity:'Capacity', unknown:'Unknown', meter:'Meter', distUnit:'m', kmUnit:'km'
+  },
+  es: {
+    loading:'Aparcamiento', loadingSub:'Iniciando HUD AR…', authTitle:'Iniciar Sesión', authDesc:'Sincroniza favoritos entre dispositivos.',
+    signin:'Iniciar', signup:'Registrarse', skipAuth:'Continuar como invitado', payTitle:'Hazte Premium', payDesc:'Has usado tus 5 búsquedas gratis.',
+    payFeatures:['Búsquedas ilimitadas','Navegación AR','Recordatorios de parquímetro','Favoritos ilimitados'],
+    subscribe:'Suscribirse', back:'Atrás', navSearch:'Buscar', navPrev:'Ant', navNext:'Sig', navList:'Lista',
+    listTitle:'Aparcamientos', favTitle:'Favoritos', timerTitle:'Temporizador', menuTitle:'Ajustes',
+    langLabel:'Idioma', radiusLabel:'Radio', menuAuth:'Cuenta', menuLegal:'Legal y Privacidad', menuLogout:'Cerrar sesión',
+    legalTitle:'Legal y Privacidad', timerNote:'Ajusta un recordatorio antes de que expire.',
+    start:'Iniciar', stop:'Detener', save:'★ Guardar', saved:'★ Guardado', navigate:'Navegar',
+    searching:'Buscando…', noGps:'Esperando GPS…', noResults:'Sin aparcamientos', free:'Gratis', paid:'De pago', garage:'Garaje',
+    street:'Calle', capacity:'Capacidad', unknown:'Desconocido', meter:'Parquímetro', distUnit:'m', kmUnit:'km'
+  },
+  fr: {
+    loading:'Parking', loadingSub:'Initialisation du HUD AR…', authTitle:'Connexion', authDesc:'Synchronisez vos favoris.',
+    signin:'Connexion', signup:'Inscription', skipAuth:'Continuer en invité', payTitle:'Passer Premium', payDesc:'Vous avez utilisé vos 5 recherches gratuites.',
+    payFeatures:['Recherches illimitées','Navigation AR','Rappels horodateur','Favoris illimités'],
+    subscribe:'S\'abonner', back:'Retour', navSearch:'Rechercher', navPrev:'Préc', navNext:'Suiv', navList:'Liste',
+    listTitle:'Parkings', favTitle:'Favoris', timerTitle:'Minuteur', menuTitle:'Paramètres',
+    langLabel:'Langue', radiusLabel:'Rayon', menuAuth:'Compte', menuLegal:'Mentions légales', menuLogout:'Déconnexion',
+    legalTitle:'Mentions légales', timerNote:'Réglez un rappel avant expiration.',
+    start:'Démarrer', stop:'Arrêter', save:'★ Enreg.', saved:'★ Enreg.', navigate:'Naviguer',
+    searching:'Recherche…', noGps:'Attente GPS…', noResults:'Aucun parking', free:'Gratuit', paid:'Payant', garage:'Garage',
+    street:'Rue', capacity:'Capacité', unknown:'Inconnu', meter:'Horodateur', distUnit:'m', kmUnit:'km'
+  },
+  de: {
+    loading:'Parkplatz', loadingSub:'AR-HUD wird initialisiert…', authTitle:'Anmelden', authDesc:'Favoriten geräteübergreifend synchronisieren.',
+    signin:'Anmelden', signup:'Registrieren', skipAuth:'Als Gast fortfahren', payTitle:'Premium', payDesc:'Sie haben Ihre 5 kostenlosen Suchen verbraucht.',
+    payFeatures:['Unbegrenzte Suche','AR-Navigation','Parkuhr-Erinnerungen','Unbegrenzte Favoriten'],
+    subscribe:'Abonnieren', back:'Zurück', navSearch:'Suche', navPrev:'Zurück', navNext:'Weiter', navList:'Liste',
+    listTitle:'Parkplätze', favTitle:'Favoriten', timerTitle:'Parkuhr', menuTitle:'Einstellungen',
+    langLabel:'Sprache', radiusLabel:'Radius', menuAuth:'Konto', menuLegal:'Rechtliches', menuLogout:'Abmelden',
+    legalTitle:'Rechtliches', timerNote:'Stellen Sie eine Erinnerung ein.',
+    start:'Start', stop:'Stopp', save:'★ Speich.', saved:'★ Gespeich.', navigate:'Navigieren',
+    searching:'Suche…', noGps:'Warte auf GPS…', noResults:'Keine Parkplätze', free:'Kostenlos', paid:'Kostenpflichtig', garage:'Garage',
+    street:'Straße', capacity:'Kapazität', unknown:'Unbekannt', meter:'Parkuhr', distUnit:'m', kmUnit:'km'
+  },
+  it: {
+    loading:'Parcheggio', loadingSub:'Inizializzazione HUD AR…', authTitle:'Accedi', authDesc:'Sincronizza i preferiti.',
+    signin:'Accedi', signup:'Registrati', skipAuth:'Continua come ospite', payTitle:'Passa a Premium', payDesc:'Hai usato le 5 ricerche gratuite.',
+    payFeatures:['Ricerche illimitate','Navigazione AR','Promemoria scadenza','Preferiti illimitati'],
+    subscribe:'Abbonati', back:'Indietro', navSearch:'Cerca', navPrev:'Prec', navNext:'Succ', navList:'Elenco',
+    listTitle:'Parcheggi', favTitle:'Preferiti', timerTitle:'Timer', menuTitle:'Impostazioni',
+    langLabel:'Lingua', radiusLabel:'Raggio', menuAuth:'Account', menuLegal:'Note legali', menuLogout:'Esci',
+    legalTitle:'Note legali', timerNote:'Imposta un promemoria prima della scadenza.',
+    start:'Avvia', stop:'Ferma', save:'★ Salva', saved:'★ Salvato', navigate:'Naviga',
+    searching:'Ricerca…', noGps:'Attendo GPS…', noResults:'Nessun parcheggio', free:'Gratuito', paid:'A pagamento', garage:'Garage',
+    street:'Strada', capacity:'Capienza', unknown:'Sconosciuto', meter:'Parchimetro', distUnit:'m', kmUnit:'km'
+  },
+  pt: {
+    loading:'Estacionamento', loadingSub:'Inicializando HUD AR…', authTitle:'Entrar', authDesc:'Sincronize favoritos.',
+    signin:'Entrar', signup:'Cadastrar', skipAuth:'Continuar como convidado', payTitle:'Seja Premium', payDesc:'Você usou suas 5 buscas grátis.',
+    payFeatures:['Buscas ilimitadas','Navegação AR','Lembretes de parquímetro','Favoritos ilimitados'],
+    subscribe:'Assinar', back:'Voltar', navSearch:'Buscar', navPrev:'Ant', navNext:'Próx', navList:'Lista',
+    listTitle:'Estacionamentos', favTitle:'Favoritos', timerTitle:'Cronômetro', menuTitle:'Configurações',
+    langLabel:'Idioma', radiusLabel:'Raio', menuAuth:'Conta', menuLegal:'Legal e Privacidade', menuLogout:'Sair',
+    legalTitle:'Legal e Privacidade', timerNote:'Defina um lembrete antes da expiração.',
+    start:'Iniciar', stop:'Parar', save:'★ Salvar', saved:'★ Salvo', navigate:'Navegar',
+    searching:'Buscando…', noGps:'Aguardando GPS…', noResults:'Nenhum estacionamento', free:'Grátis', paid:'Pago', garage:'Garagem',
+    street:'Rua', capacity:'Capacidade', unknown:'Desconhecido', meter:'Parquímetro', distUnit:'m', kmUnit:'km'
+  },
+  zh: {
+    loading:'停车查找', loadingSub:'正在初始化AR HUD…', authTitle:'登录', authDesc:'跨设备同步收藏。',
+    signin:'登录', signup:'注册', skipAuth:'以访客继续', payTitle:'升级高级版', payDesc:'您已用完5次免费搜索。',
+    payFeatures:['无限搜索','AR指南针导航','计费器到期提醒','无限收藏'],
+    subscribe:'订阅', back:'返回', navSearch:'搜索', navPrev:'上一条', navNext:'下一条', navList:'列表',
+    listTitle:'附近停车场', favTitle:'收藏', timerTitle:'计时器', menuTitle:'设置',
+    langLabel:'语言', radiusLabel:'搜索半径', menuAuth:'账户', menuLegal:'法律与隐私', menuLogout:'退出登录',
+    legalTitle:'法律与隐私', timerNote:'在计费器到期前设置提醒。',
+    start:'开始', stop:'停止', save:'★ 收藏', saved:'★ 已收藏', navigate:'导航',
+    searching:'搜索中…', noGps:'等待GPS…', noResults:'附近无停车场', free:'免费', paid:'收费', garage:'车库',
+    street:'路边', capacity:'容量', unknown:'未知', meter:'计费器', distUnit:'米', kmUnit:'公里'
+  },
+  ja: {
+    loading:'駐車場検索', loadingSub:'AR HUDを初期化中…', authTitle:'サインイン', authDesc:'お気に入りを同期します。',
+    signin:'サインイン', signup:'登録', skipAuth:'ゲストとして続行', payTitle:'プレミアム', payDesc:'5回の無料検索を使いました。',
+    payFeatures:['無制限検索','ARナビ','パーキングメーター通知','無制限お気に入り'],
+    subscribe:'登録する', back:'戻る', navSearch:'検索', navPrev:'前へ', navNext:'次へ', navList:'一覧',
+    listTitle:'近くの駐車場', favTitle:'お気に入り', timerTitle:'タイマー', menuTitle:'設定',
+    langLabel:'言語', radiusLabel:'検索半径', menuAuth:'アカウント', menuLegal:'法的表示', menuLogout:'サインアウト',
+    legalTitle:'法的表示', timerNote:'メーター期限前にリマインダーを設定。',
+    start:'開始', stop:'停止', save:'★ 保存', saved:'★ 保存済', navigate:'ナビ',
+    searching:'検索中…', noGps:'GPS待機中…', noResults:'駐車場なし', free:'無料', paid:'有料', garage:'駐車場',
+    street:'路上', capacity:'収容台数', unknown:'不明', meter:'パーキングメーター', distUnit:'m', kmUnit:'km'
+  },
+  ko: {
+    loading:'주차장 찾기', loadingSub:'AR HUD 초기화 중…', authTitle:'로그인', authDesc:'즐겨찾기를 동기화합니다.',
+    signin:'로그인', signup:'가입', skipAuth:'게스트로 계속', payTitle:'프리미엄', payDesc:'5회 무료 검색을 모두 사용했습니다.',
+    payFeatures:['무제한 검색','AR 나침반','주차시간 알림','무제한 즐겨찾기'],
+    subscribe:'구독', back:'뒤로', navSearch:'검색', navPrev:'이전', navNext:'다음', navList:'목록',
+    listTitle:'주변 주차장', favTitle:'즐겨찾기', timerTitle:'타이머', menuTitle:'설정',
+    langLabel:'언어', radiusLabel:'검색 반경', menuAuth:'계정', menuLegal:'법률 및 개인정보', menuLogout:'로그아웃',
+    legalTitle:'법률 및 개인정보', timerNote:'만료 전 알림을 설정하세요.',
+    start:'시작', stop:'정지', save:'★ 저장', saved:'★ 저장됨', navigate:'길안내',
+    searching:'검색 중…', noGps:'GPS 대기 중…', noResults:'주차장 없음', free:'무료', paid:'유료', garage:'주차장',
+    street:'노상', capacity:'수용량', unknown:'알 수 없음', meter:'주차시간', distUnit:'m', kmUnit:'km'
+  },
+  ar: {
+    loading:'مُلْتَقَى السَّيَّارَاتِ', loadingSub:'جاري تهيئة الواقع المعزز…', authTitle:'تسجيل الدخول', authDesc:'زامن المفضلة عبر الأجهزة.',
+    signin:'دخول', signup:'تسجيل', skipAuth:'المتابعة كضيف', payTitle:'الترقية', payDesc:'لقد استنفدت 5 عمليات بحث مجانية.',
+    payFeatures:['بحث غير محدود','تنقل واقع معزز','تذكير انتهاء العداد','مفضلة غير محدودة'],
+    subscribe:'اشتراك', back:'رجوع', navSearch:'بحث', navPrev:'السابق', navNext:'التالي', navList:'القائمة',
+    listTitle:'موقف سيارات قريب', favTitle:'المفضلة', timerTitle:'المؤقت', menuTitle:'الإعدادات',
+    langLabel:'اللغة', radiusLabel:'نطاق البحث', menuAuth:'الحساب', menuLegal:'قانوني وخصوصية', menuLogout:'خروج',
+    legalTitle:'قانوني وخصوصية', timerNote:'عيّن تذكيراً قبل انتهاء العداد.',
+    start:'ابدأ', stop:'أوقف', save:'★ حفظ', saved:'★ محفوظ', navigate:'التنقل',
+    searching:'جاري البحث…', noGps:'في انتظار تحديد الموقع…', noResults:'لا يوجد موقف', free:'مجاني', paid:'مدفوع', garage:'جراج',
+    street:'شارع', capacity:'السعة', unknown:'غير معروف', meter:'العداد', distUnit:'م', kmUnit:'كم'
+  }
+};
+
+let locale = localStorage.getItem('gpf_locale') || navigator.language.slice(0,2) || 'en';
+if(!I18N[locale]) locale='en';
+
+function t(key, arr){
+  const s = (I18N[locale]&&I18N[locale][key]) || I18N.en[key] || key;
+  if(Array.isArray(s)) return s;
+  return s;
+}
+
+function applyLocale(){
+  const map={
+    't-loading':'loading','t-loading-sub':'loadingSub','t-auth-title':'authTitle','t-auth-desc':'authDesc',
+    'btn-signin':'signin','btn-signup':'signup','btn-skip-auth':'skipAuth','t-pay-title':'payTitle','t-pay-desc':'payDesc',
+    'btn-stripe':'subscribe','btn-pay-back':'back','t-nav-search':'navSearch','t-nav-prev':'navPrev','t-nav-next':'navNext','t-nav-list':'navList',
+    't-list-title':'listTitle','t-fav-title':'favTitle','t-timer-title':'timerTitle','t-menu-title':'menuTitle',
+    't-lang-label':'langLabel','t-radius-label':'radiusLabel','t-menu-auth':'menuAuth','t-menu-legal':'menuLegal','t-menu-logout':'menuLogout',
+    't-legal-title':'legalTitle','t-timer-note':'timerNote','btn-timer-start':'start','btn-timer-stop':'stop',
+    'btn-fav':'save','btn-nav':'navigate','spot-name':'searching'
+  };
+  Object.entries(map).forEach(([id,key])=>{
+    const el=document.getElementById(id);
+    if(el) el.textContent=t(key);
+  });
+  const fl=document.getElementById('t-pay-features');
+  if(fl){fl.innerHTML='';t('payFeatures',1).forEach(f=>{const li=document.createElement('li');li.textContent=f;fl.appendChild(li);});}
+  document.getElementById('lang-select').value=locale;
+  document.documentElement.lang=locale;
+  document.documentElement.dir=(locale==='ar')?'rtl':'ltr';
+}
+
+function changeLocale(l){locale=l;localStorage.setItem('gpf_locale',l);applyLocale();renderList();renderFavorites();}
+
+function readStoredJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch (err) { return fallback; }
+}
+
+// === STATE ===
+let state={
+  pos:null, heading:0, spots:[], currentIndex:0, favorites:readStoredJson('gpf_favs',[]),
+  searchCount:parseInt(localStorage.getItem('gpf_searches')||'0',10), radius:parseInt(localStorage.getItem('gpf_radius')||'500',10),
+  authUser:readStoredJson('gpf_user',null), gdpr:localStorage.getItem('gpf_gdpr')==='1',
+  timer:null, timerRemaining:0, timerInterval:null
+};
+
+if(!Array.isArray(state.favorites)) state.favorites=[];
+state.favorites=state.favorites.filter(f=>f && typeof f==='object' && Number.isSafeInteger(f.id) && Number.isFinite(f.lat) && Number.isFinite(f.lon));
+if(!Number.isInteger(state.searchCount)||state.searchCount<0) state.searchCount=0;
+if(![250,500,1000,2000].includes(state.radius)) state.radius=500;
+
+// === SUPABASE (placeholder) ===
+const SUPABASE_URL='https://YOUR_PROJECT.supabase.co';
+const SUPABASE_KEY='YOUR_ANON_KEY';
+let supabaseClient=null;
+try{if(window.supabase){supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}}catch(e){}
+
+// === STRIPE ===
+const STRIPE_KEY='pk_test_YOUR_STRIPE_KEY';
+let stripe=null;
+try{stripe=Stripe(STRIPE_KEY);}catch(e){}
+
+// === UTILS ===
+function toRad(n){return n*Math.PI/180;}
+function toDeg(n){return n*180/Math.PI;}
+function haversine(a,b){
+  return PU.haversine(a,b);
+}
+function bearing(a,b){
+  return PU.bearing(a,b);
+}
+function formatDist(m){
+  return PU.formatDistance(m, t('distUnit'), t('kmUnit'));
+}
+function showToast(msg){
+  const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200);
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function togglePanel(id){
+  const p=document.getElementById(id);p.classList.toggle('open');
+}
+
+// === GEOLOCATION ===
+function startGeolocation(){
+  if(!navigator.geolocation){document.getElementById('hud-status').textContent='✖ GPS';return;}
+  navigator.geolocation.watchPosition(pos=>{
+    state.pos={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy};
+    document.getElementById('hud-status').textContent='● GPS '+(state.pos.acc?Math.round(state.pos.acc)+'m':'');
+    if(!state.initialSearchStarted){state.initialSearchStarted=true;searchNearby();}
+    state.spots.forEach(s=>{s.dist=haversine(state.pos,s);});
+    renderSpot();renderList();
+  },err=>{
+    document.getElementById('hud-status').textContent='✖ GPS';
+    document.getElementById('spot-name').textContent=t('noGps');
+  },{enableHighAccuracy:true,maximumAge:10000,timeout:15000});
+}
+
+// === COMPASS ===
+function startCompass(){
+  const handler=e=>{
+    let h;
+    if(e.webkitCompassHeading!=null) h=e.webkitCompassHeading;
+    else if(e.alpha!=null) h=(360-e.alpha)%360;
+    else return;
+    state.heading=h;
+    updateArrow();
+    // Compass strip
+    const inner=document.getElementById('compass-inner');
+    if(inner) inner.style.transform='translateX(calc(-50% + '+(-h/360*480)+'px))';
+  };
+  if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    DeviceOrientationEvent.requestPermission().then(s=>{if(s==='granted')window.addEventListener('deviceorientation',handler);}).catch(()=>{});
+  }else{
+    window.addEventListener('deviceorientation',handler);
+  }
+}
+
+// === SEARCH / OVERPASS ===
+async function searchNearby(){
+  if(state.searching) return;
+  if(!state.pos){showToast(t('noGps'));return;}
+  if(state.searchCount>=5 && !state.authUser?.premium){
+    showScreen('screen-paywall');return;
+  }
+  state.searching=true;
+  document.getElementById('spot-name').textContent=t('searching');
+  const q=`[out:json][timeout:15];(node[amenity=parking](around:${state.radius},${state.pos.lat},${state.pos.lon});way[amenity=parking](around:${state.radius},${state.pos.lat},${state.pos.lon});relation[amenity=parking](around:${state.radius},${state.pos.lat},${state.pos.lon}););out center tags;`;
+  try{
+    const res=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+    if(!res.ok) throw new Error('Search failed');
+    const data=await res.json();
+    const raw=data.elements||[];
+    state.spots=raw.map(el=>{
+      const lat=el.lat??el.center?.lat;
+      const lon=el.lon??el.center?.lon;
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180||!Number.isSafeInteger(el.id)) return null;
+      const tags=el.tags||{};
+      const type=PU.parkingTypeFromTags(tags);
+      const dist=haversine(state.pos,{lat,lon});
+      return{id:el.id,lat,lon,dist,name:tags.name||tags.description||t('unknown'),type,capacity:tags.capacity||null,access:tags.access||null,dist};
+    }).filter(Boolean).sort((a,b)=>a.dist-b.dist);
+    state.searchCount++;localStorage.setItem('gpf_searches',String(state.searchCount));
+    state.currentIndex=0;
+    renderSpot();renderList();
+  }catch(e){showToast('Network error');document.getElementById('spot-name').textContent=t('noResults');}
+  finally{state.searching=false;}
+}
+
+function renderSpot(){
+  const s=state.spots[state.currentIndex];
+  if(!s){document.getElementById('spot-name').textContent=t('noResults');document.getElementById('spot-dist').textContent='--';document.getElementById('spot-type').textContent='--';document.getElementById('spot-cap').textContent='--';return;}
+  document.getElementById('spot-name').textContent=s.name;
+  document.getElementById('spot-dist').textContent=formatDist(s.dist);
+  document.getElementById('spot-type').textContent=t(s.type)||s.type;
+  document.getElementById('spot-cap').textContent=s.capacity?t('capacity')+': '+s.capacity:'';
+  updateArrow();
+  const isFav=state.favorites.some(f=>f.id===s.id);
+  const btn=document.getElementById('btn-fav');btn.textContent=t(isFav?'saved':'save');
+}
+
+function updateArrow(){
+  const s=state.spots[state.currentIndex];
+  if(!s||!state.pos){document.getElementById('ar-arrow').style.transform='rotate(0deg)';return;}
+  const b=bearing(state.pos,s);
+  const rot=(b-state.heading+360)%360;
+  document.getElementById('ar-arrow').style.transform='rotate('+rot+'deg)';
+}
+
+function cycleSpot(dir){
+  if(!state.spots.length) return;
+  state.currentIndex=(state.currentIndex+dir+state.spots.length)%state.spots.length;
+  renderSpot();
+}
+
+function renderList(){
+  const c=document.getElementById('list-container');
+  if(!state.spots.length){c.innerHTML='<div class="empty-state">'+t('noResults')+'</div>';return;}
+  c.innerHTML=state.spots.map((s,i)=>{
+    const isFav=state.favorites.some(f=>f.id===s.id);
+    return `<div class="spot-item" onclick="selectSpot(${i})">
+      <div class="si-icon">${s.type==='garage'?'🏢':s.type==='free'?'🆓':'🅿️'}</div>
+      <div class="si-info"><div class="si-name">${PU.escapeHtml(s.name)}</div><div class="si-meta">${t(s.type)||s.type}${s.capacity?' · '+t('capacity')+' '+PU.escapeHtml(s.capacity):''}</div></div>
+      <div class="si-dist">${formatDist(s.dist)}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectSpot(i){state.currentIndex=i;renderSpot();togglePanel('panel-list');}
+
+// === FAVORITES ===
+function toggleFavoriteCurrent(){
+  const s=state.spots[state.currentIndex];if(!s)return;
+  const idx=state.favorites.findIndex(f=>f.id===s.id);
+  if(idx>=0){state.favorites.splice(idx,1);showToast(t('save'));}else{state.favorites.push({id:s.id,lat:s.lat,lon:s.lon,name:s.name,type:s.type});showToast(t('saved'));}
+  localStorage.setItem('gpf_favs',JSON.stringify(state.favorites));
+  renderSpot();renderFavorites();
+}
+
+function renderFavorites(){
+  const c=document.getElementById('favorites-container');
+  if(!state.favorites.length){c.innerHTML='<div class="empty-state">No favorites yet</div>';return;}
+  c.innerHTML=state.favorites.map(f=>`<div class="spot-item" onclick="goToFavorite(${PU.escapeHtml(JSON.stringify(f.id))})">
+    <div class="si-icon">${f.type==='garage'?'🏢':f.type==='free'?'🆓':'🅿️'}</div>
+    <div class="si-info"><div class="si-name">${PU.escapeHtml(f.name)}</div><div class="si-meta">${PU.escapeHtml(t(f.type)||f.type)}</div></div>
+    <button class="btn btn-ghost" style="padding:4px 8px;font-size:11px" onclick="event.stopPropagation();removeFav(${PU.escapeHtml(JSON.stringify(f.id))})">✕</button>
+  </div>`).join('');
+}
+
+function goToFavorite(id){
+  const f=state.favorites.find(x=>x.id===id);if(!f)return;
+  const spot={id:f.id,lat:f.lat,lon:f.lon,name:f.name,type:f.type||'unknown',dist:state.pos?haversine(state.pos,f):0};
+  state.spots.unshift(spot);state.currentIndex=0;renderSpot();togglePanel('panel-favorites');
+}
+
+function removeFav(id){state.favorites=state.favorites.filter(f=>f.id!==id);localStorage.setItem('gpf_favs',JSON.stringify(state.favorites));renderFavorites();renderSpot();}
+
+// === NAVIGATION ===
+function openNavigation(){
+  const s=state.spots[state.currentIndex];if(!s)return;
+  const url=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
+  window.open(url,'_blank');
+}
+
+// === TIMER ===
+function startTimer(){
+  const h=Number(document.getElementById('timer-h').value||0);
+  const m=Number(document.getElementById('timer-m').value||0);
+  if(!Number.isInteger(h)||!Number.isInteger(m)||h<0||h>23||m<0||m>59||h+m===0)return;
+  state.timerRemaining=(h*3600)+(m*60);
+  state.timer=Date.now()+state.timerRemaining*1000;
+  if(state.timerInterval)clearInterval(state.timerInterval);
+  state.timerInterval=setInterval(()=>{
+    state.timerRemaining=Math.max(0,Math.ceil((state.timer-Date.now())/1000));
+    updateTimerDisplay();
+    if(state.timerRemaining<=0){clearInterval(state.timerInterval);showToast(t('meter')+' '+t('timerTitle')+'!');
+      if('Notification' in window&&Notification.permission==='granted') new Notification(t('timerTitle'),{body:t('meter')+' expired'});
+    }
+  },1000);
+  updateTimerDisplay();
+}
+function stopTimer(){if(state.timerInterval)clearInterval(state.timerInterval);state.timerRemaining=0;updateTimerDisplay();}
+function updateTimerDisplay(){
+  const h=Math.floor(state.timerRemaining/3600);
+  const m=Math.floor((state.timerRemaining%3600)/60);
+  const s=state.timerRemaining%60;
+  document.getElementById('timer-display').textContent=[h,m,s].map(x=>String(x).padStart(2,'0')).join(':');
+}
+
+// === SETTINGS ===
+function setRadius(r){state.radius=parseInt(r,10);localStorage.setItem('gpf_radius',r);}
+
+// === AUTH ===
+async function authSignIn(){
+  const email=document.getElementById('auth-email').value;
+  const pw=document.getElementById('auth-password').value;
+  if(!email||!pw){showToast('Enter email and password');return;}
+  // Placeholder — replace with real Supabase call
+  state.authUser={email,premium:false};
+  localStorage.setItem('gpf_user',JSON.stringify(state.authUser));
+  showToast('Signed in');showScreen('screen-hud');
+}
+async function authSignUp(){
+  const email=document.getElementById('auth-email').value;
+  const pw=document.getElementById('auth-password').value;
+  if(!email||!pw){showToast('Enter email and password');return;}
+  state.authUser={email,premium:false};
+  localStorage.setItem('gpf_user',JSON.stringify(state.authUser));
+  showToast('Account created');showScreen('screen-hud');
+}
+function skipAuth(){showScreen('screen-hud');}
+function logout(){state.authUser=null;localStorage.removeItem('gpf_user');showToast('Signed out');togglePanel('panel-menu');}
+
+// === STRIPE ===
+function openStripe(){
+  // Placeholder: redirect to Stripe Checkout or Payment Link
+  window.open('https://buy.stripe.com/test_YOUR_PAYMENT_LINK','_blank');
+}
+
+// === GDPR ===
+function showGdpr(){if(!state.gdpr) document.getElementById('gdpr-banner').classList.add('show');}
+document.getElementById('gdpr-accept').addEventListener('click',()=>{state.gdpr=true;localStorage.setItem('gpf_gdpr','1');document.getElementById('gdpr-banner').classList.remove('show');if('Notification'in window)Notification.requestPermission();});
+document.getElementById('gdpr-decline').addEventListener('click',()=>{state.gdpr=true;localStorage.setItem('gpf_gdpr','1');document.getElementById('gdpr-banner').classList.remove('show');});
+
+// === INIT ===
+function init(){
+  applyLocale();
+  showGdpr();
+  startGeolocation();
+  startCompass();
+  setTimeout(()=>{
+    // Onboarding-before-paywall: guest mode is the default first-run path —
+    // core action (search) happens before any sign-up/paywall prompt. Auth
+    // is optional, reachable via menu > Account. Paywall only appears after
+    // the user has actually used their 5 free searches (a real usage gate,
+    // not a first-run gate).
+    if(state.searchCount>=5 && !(state.authUser&&state.authUser.premium)) showScreen('screen-paywall');
+    else showScreen('screen-hud');
+  },1200);
+  // Notification permission
+  if('Notification' in window && Notification.permission!=='granted' && Notification.permission!=='denied'){
+    Notification.requestPermission();
+  }
+}
+init();
+
+// Register SW
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+<script src="https://aeternusvita.io/widget/cross-promo.js"></script>
+</body>
+</html>

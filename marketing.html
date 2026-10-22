@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Glass Parking Finder — AR parking navigation for Meta Ray-Ban and smart glasses.">
+<meta property="og:title" content="Glass Parking Finder">
+<meta property="og:description" content="Find nearest parking spots with AR arrows on your smart glasses.">
+<meta property="og:image" content="https://aeternusvita.io/wearables/parking-finder/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<title>Glass Parking Finder — AR Parking for Smart Glasses</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;background:#000;color:#fff;line-height:1.6}
+a{color:#84CC16;text-decoration:none}
+.container{max-width:960px;margin:0 auto;padding:40px 20px}
+.hero{text-align:center;padding:80px 20px;background:linear-gradient(180deg,rgba(132,204,22,.15),transparent 72%)}
+.hero h1{font-size:48px;color:#84CC16;margin-bottom:16px;letter-spacing:-1px}
+.hero p{font-size:20px;opacity:.8;max-width:560px;margin:0 auto 32px}
+.hero .price{font-size:36px;font-weight:700;margin:16px 0}
+.hero .price span{font-size:16px;opacity:.6;font-weight:400}
+.btn{background:#84CC16;color:#000;padding:14px 32px;border-radius:10px;font-size:16px;font-weight:600;border:none;cursor:pointer;display:inline-block}
+.btn-outline{background:transparent;color:#84CC16;border:2px solid #84CC16;margin-left:10px}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin:60px 0}
+.feature{background:#111;border:1px solid #222;border-radius:16px;padding:24px}
+.feature h3{color:#84CC16;margin-bottom:8px;font-size:18px}
+.feature p{font-size:14px;opacity:.75}
+.feature .emoji{font-size:28px;margin-bottom:8px}
+.screenshots{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin:40px 0}
+.screen-mock{width:200px;height:200px;background:#0a0a0a;border:2px solid #84CC1644;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:14px;opacity:.9}
+.pricing{text-align:center;padding:60px 20px;background:#0a0a0a;border-radius:20px;margin:40px 0}
+.pricing h2{font-size:32px;color:#84CC16;margin-bottom:12px}
+.pricing ul{list-style:none;max-width:300px;margin:20px auto;text-align:left}
+.pricing li{margin:8px 0;font-size:15px;opacity:.9}
+.faq{margin:60px 0}
+.faq h2{text-align:center;color:#84CC16;margin-bottom:32px;font-size:28px}
+.faq-item{background:#111;border:1px solid #222;border-radius:12px;padding:18px;margin-bottom:12px}
+.faq-item h4{font-size:16px;margin-bottom:6px;color:#84CC16}
+.faq-item p{font-size:14px;opacity:.8}
+footer{text-align:center;padding:40px 20px;border-top:1px solid #222;font-size:13px;opacity:.6}
+footer a{margin:0 8px}
+.promo{position:fixed;top:0;width:100%;background:#84CC1622;padding:6px;text-align:center;font-size:11px;z-index:100}
+.promo a{color:#84CC16}
+</style>
+</head>
+<body>
+<div class="promo"><a href="https://aeternusvita.io/wearables">More AV Glass Apps →</a></div>
+
+<div class="hero">
+  <h1>Glass Parking Finder</h1>
+  <p>Never circle the block again. AR arrows point you to the nearest parking spot — right on your smart glasses.</p>
+  <div class="price">$0.99<span>/mo after 5 free searches</span></div>
+  <div>
+    <a href="index.html" class="btn">Launch App</a>
+    <a href="#features" class="btn btn-outline">Learn More</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="screenshots">
+    <div class="screen-mock">🅿️ AR Arrow Overlay</div>
+    <div class="screen-mock">🧭 Live Compass</div>
+    <div class="screen-mock">⏱ Meter Timer</div>
+  </div>
+
+  <div class="features" id="features">
+    <div class="feature">
+      <div class="emoji">🧭</div>
+      <h3>AR Compass Navigation</h3>
+      <p>Real-time directional arrows point to the nearest parking spot based on your heading.</p>
+    </div>
+    <div class="feature">
+      <div class="emoji">🗺️</div>
+      <h3>OpenStreetMap Data</h3>
+      <p>Worldwide parking coverage using free, community-maintained OpenStreetMap data.</p>
+    </div>
+    <div class="feature">
+      <div class="emoji">⏱️</div>
+      <h3>Meter Timer</h3>
+      <p>Set parking meter reminders so you never get a ticket. Push notifications when time is up.</p>
+    </div>
+    <div class="feature">
+      <div class="emoji">⭐</div>
+      <h3>Favorite Spots</h3>
+      <p>Save your go-to parking locations. Sync across devices when signed in.</p>
+    </div>
+    <div class="feature">
+      <div class="emoji">🌐</div>
+      <h3>10 Languages</h3>
+      <p>Localized for English, Spanish, French, German, Italian, Portuguese, Chinese, Japanese, Korean, and Arabic.</p>
+    </div>
+    <div class="feature">
+      <div class="emoji">📴</div>
+      <h3>Works Offline</h3>
+      <p>PWA with service worker caching. Use cached data when connectivity is spotty.</p>
+    </div>
+  </div>
+
+  <div class="pricing">
+    <h2>Simple Pricing</h2>
+    <p style="opacity:.8">Start free. Upgrade when you need more.</p>
+    <div style="font-size:48px;font-weight:700;color:#84CC16;margin:16px 0">$0.99<span style="font-size:18px;opacity:.6">/mo</span></div>
+    <ul>
+      <li>✓ 5 free searches to try it out</li>
+      <li>✓ Unlimited parking searches</li>
+      <li>✓ AR compass navigation</li>
+      <li>✓ Meter expiry reminders</li>
+      <li>✓ Unlimited favorites</li>
+      <li>✓ Cancel anytime</li>
+    </ul>
+    <a href="index.html" class="btn" style="margin-top:20px">Get Started</a>
+  </div>
+
+  <div class="faq">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-item">
+      <h4>What devices are supported?</h4>
+      <p>Glass Parking Finder is optimized for Meta Ray-Ban smart glasses (600×600 HUD) and works in any modern mobile browser as a fallback.</p>
+    </div>
+    <div class="faq-item">
+      <h4>Where does the parking data come from?</h4>
+      <p>We use the free OpenStreetMap Overpass API. Coverage and accuracy depend on community contributions in your area.</p>
+    </div>
+    <div class="faq-item">
+      <h4>Do I need an account?</h4>
+      <p>No. You can use the app as a guest. Signing in lets you sync favorites across devices.</p>
+    </div>
+    <div class="faq-item">
+      <h4>Is my location data private?</h4>
+      <p>Yes. Location is processed on-device. We do not store or sell your location history.</p>
+    </div>
+    <div class="faq-item">
+      <h4>How do I cancel?</h4>
+      <p>Manage your subscription directly through Stripe. There are no long-term contracts.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>© AeternusVita. Glass Parking Finder v3.0.</p>
+  <p style="margin-top:8px">
+    <a href="index.html#legal">Privacy</a>
+    <a href="index.html#legal">Terms</a>
+    <a href="index.html#legal">GDPR</a>
+    <a href="mailto:privacy@aeternusvita.io">Contact</a>
+  </p>
+</footer>
+
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0985K3ZXDR"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-0985K3ZXDR');</script>
+<script src="https://aeternusvita.io/widget/cross-promo.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "glass-parking-finder",
+  "version": "3.0.0",
+  "private": true,
+  "description": "AR parking finder for smart glasses (Meta Ray-Ban 600x600 HUD) — vanilla JS PWA.",
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glass Parking Finder — Phone Demo</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:#05070a;color:#fff;font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;min-height:100%}
+#wrap{display:flex;flex-direction:column;align-items:center;padding:14px 10px 40px;gap:14px}
+h1{font-size:16px;color:#84CC16;text-align:center}
+p.sub{font-size:12px;opacity:.65;text-align:center;max-width:320px;margin:0 auto}
+.disclaimer{font-size:10px;opacity:.55;max-width:320px;text-align:center}
+
+.hidden{display:none!important}
+/* --- 600x600 HUD, scaled to fit the phone width --- */
+#hud-stage{width:100%;max-width:600px;height:600px;transform-origin:top center;position:relative;flex-shrink:0;border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px rgba(132,204,22,.3),0 20px 60px rgba(0,0,0,.6)}
+#hud{transform-origin:top left;width:600px;height:600px;position:relative;background:radial-gradient(circle at 50% 30%,#13202c,#05080c 70%);overflow:hidden;font-size:14px}
+
+.hud-top{position:absolute;top:0;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,rgba(0,0,0,.7),rgba(0,0,0,0));z-index:10;font-size:13px}
+.hud-top .badge{color:#84CC16}
+
+.compass-strip{position:absolute;top:44px;left:0;right:0;height:22px;overflow:hidden;z-index:9;background:rgba(0,0,0,.35);display:flex;align-items:center}
+.compass-inner{display:flex;gap:40px;white-space:nowrap;padding-left:280px;font-size:11px;opacity:.75;transition:transform .15s linear}
+
+.ar-viewport{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1}
+.ar-ring{width:280px;height:280px;border-radius:50%;border:2px solid rgba(132,204,22,.18);position:relative}
+.ar-crosshair{position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%)}
+.ar-crosshair::before,.ar-crosshair::after{content:'';position:absolute;background:#84CC16;opacity:.6}
+.ar-crosshair::before{left:5px;top:0;width:2px;height:12px}
+.ar-crosshair::after{left:0;top:5px;width:12px;height:2px}
+.arrow-box{position:absolute;left:50%;top:50%;width:0;height:0;transform:translate(-50%,-50%)}
+#ar-arrow{width:60px;height:60px;position:absolute;left:-30px;top:-80px;transform-origin:center 80px;transition:transform .2s;filter:drop-shadow(0 0 6px rgba(132,204,22,.5))}
+#ar-arrow svg{width:100%;height:100%}
+
+.spot-card{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);width:320px;background:rgba(0,0,0,.72);backdrop-filter:blur(10px);border:1px solid rgba(132,204,22,.25);border-radius:14px;padding:12px 14px;z-index:10;text-align:center}
+.spot-card .spot-name{font-size:15px;font-weight:600;color:#84CC16;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spot-card .spot-meta{font-size:12px;opacity:.8;display:flex;align-items:center;justify-content:center;gap:12px}
+
+.hud-bottom{position:absolute;bottom:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-around;padding:0 10px;background:linear-gradient(0deg,rgba(0,0,0,.8),rgba(0,0,0,0));z-index:10;font-size:10px}
+.hud-bottom button{flex:1;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:none;color:#fff;opacity:.55;cursor:pointer;font-size:10px}
+.hud-bottom button.active{opacity:1;color:#84CC16}
+.cam-layer{position:absolute;inset:0;z-index:0;object-fit:cover;width:100%;height:100%;opacity:.55}
+
+/* --- Simulated-input control deck (phone-native controls, not part of the HUD) --- */
+.deck{width:100%;max-width:360px;background:#0d1420;border:1px solid #1e2b3d;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.deck h2{font-size:12px;color:#84CC16;text-transform:uppercase;letter-spacing:.06em}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.simbtn{flex:1;min-width:120px;background:#16212f;border:1px solid #2a3b50;color:#fff;padding:12px 10px;border-radius:10px;font-size:12px;cursor:pointer;text-align:center}
+.simbtn:active{transform:scale(.97);border-color:#84CC16}
+.simbtn.primary{background:#84CC16;color:#001018;font-weight:700;border-color:#84CC16}
+.slider-row{display:flex;flex-direction:column;gap:4px}
+.slider-row label{font-size:11px;opacity:.7}
+input[type=range]{width:100%}
+#cam-status{font-size:11px;opacity:.6}
+.linkbar{display:flex;gap:14px;font-size:12px}
+.linkbar a{color:#84CC16;text-decoration:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>Glass Parking Finder — Phone Demo</h1>
+  <p class="sub">Meta Ray-Ban-style 600×600 HUD, scaled to fit this screen. Real glasses hardware isn't available, so
+  voice / temple-tap / gesture inputs below are on-screen stand-ins driving the same AR logic.</p>
+
+  <div id="hud-stage"><div id="hud">
+    <div class="hud-top">
+      <span class="badge" id="gps-badge">● SIM-GPS</span>
+      <span id="hud-clock"></span>
+    </div>
+    <div class="compass-strip"><div class="compass-inner" id="compass-inner">
+      N&nbsp;&nbsp;&nbsp;&nbsp;NE&nbsp;&nbsp;&nbsp;&nbsp;E&nbsp;&nbsp;&nbsp;&nbsp;SE&nbsp;&nbsp;&nbsp;&nbsp;S&nbsp;&nbsp;&nbsp;&nbsp;SW&nbsp;&nbsp;&nbsp;&nbsp;W&nbsp;&nbsp;&nbsp;&nbsp;NW&nbsp;&nbsp;&nbsp;&nbsp;N&nbsp;&nbsp;&nbsp;&nbsp;NE&nbsp;&nbsp;&nbsp;&nbsp;E
+    </div></div>
+    <video id="cam-layer" class="cam-layer hidden" autoplay playsinline muted></video>
+    <div class="ar-viewport">
+      <div class="ar-ring">
+        <div class="ar-crosshair"></div>
+        <div class="arrow-box"><div id="ar-arrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#84CC16" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </div></div>
+      </div>
+    </div>
+    <div class="spot-card">
+      <div class="spot-name" id="spot-name">—</div>
+      <div class="spot-meta"><span id="spot-dist">--</span><span id="spot-type">--</span><span id="spot-cap"></span></div>
+    </div>
+    <div class="hud-bottom">
+      <button class="active" id="btn-search">🔍<br>Search</button>
+      <button id="btn-prev">◀<br>Prev</button>
+      <button id="btn-next">▶<br>Next</button>
+      <button id="btn-list">☰<br>List</button>
+    </div>
+  </div></div>
+
+  <div class="deck">
+    <h2>Simulated inputs (no glasses hardware needed)</h2>
+    <div class="row">
+      <button class="simbtn primary" id="sim-voice">🎙️ Voice: "find parking"</button>
+      <button class="simbtn" id="sim-tap">👆 Temple tap: next spot</button>
+    </div>
+    <div class="row">
+      <button class="simbtn" id="sim-gesture">✋ Gesture swipe: prev spot</button>
+      <button class="simbtn" id="sim-cam">📷 Camera passthrough (optional)</button>
+    </div>
+    <div class="slider-row">
+      <label for="sim-heading">Simulated compass heading (replaces DeviceOrientationEvent): <span id="heading-val">0°</span></label>
+      <input type="range" id="sim-heading" min="0" max="359" value="0">
+    </div>
+    <div id="cam-status">Camera passthrough is optional — needs HTTPS or localhost; falls back gracefully on plain http LAN.</div>
+  </div>
+
+  <p class="disclaimer">Sample data only — not live GPS, not live parking availability. Not navigation or legal/medical advice; follow local traffic laws.</p>
+  <div class="linkbar"><a href="index.html">← Open real app</a><a href="marketing.html">Marketing page</a></div>
+</div>
+
+<script src="parking-utils.js"></script>
+<script>
+const PU = window.ParkingUtils;
+
+// Fit the fixed 600x600 HUD to the phone viewport.
+function fitStage(){
+  const stage = document.getElementById('hud-stage');
+  const maxW = Math.max(1, Math.min(window.innerWidth - 20, 600));
+  const scale = maxW / 600;
+  stage.style.width = maxW + 'px';
+  stage.style.height = maxW + 'px';
+  document.getElementById('hud').style.transform = 'scale(' + scale + ')';
+}
+window.addEventListener('resize', fitStage);
+fitStage();
+
+// Mock "you are here" + sample OSM-style spots (sample data, not live).
+const origin = { lat: 51.5007, lon: -0.1246 };
+const sampleSpots = [
+  { id: 1, name: 'Westminster Pay & Display', lat: 51.5014, lon: -0.1230, tags: { fee: 'yes', parking: 'street' }, capacity: null },
+  { id: 2, name: 'Southbank Car Park', lat: 51.5020, lon: -0.1210, tags: { parking: 'garage' }, capacity: 180 },
+  { id: 3, name: 'Riverside Free Bay', lat: 51.4995, lon: -0.1270, tags: { fee: 'no', parking: 'surface' }, capacity: 12 },
+  { id: 4, name: 'St James Meter Zone', lat: 51.5002, lon: -0.1300, tags: { 'parking:fee': 'yes', parking: 'street' }, capacity: null }
+];
+
+let spots = [];
+let currentIndex = 0;
+let heading = 0;
+
+function formatDist(m){ return PU.formatDistance(m, 'm', 'km'); }
+
+function computeSpots(){
+  spots = sampleSpots.map(function (s) {
+    const dist = PU.haversine(origin, s);
+    const type = PU.parkingTypeFromTags(s.tags);
+    return Object.assign({}, s, { dist: dist, type: type });
+  }).sort(function (a, b) { return a.dist - b.dist; });
+}
+
+function renderSpot(){
+  const s = spots[currentIndex];
+  if (!s) return;
+  document.getElementById('spot-name').textContent = s.name;
+  document.getElementById('spot-dist').textContent = formatDist(s.dist);
+  document.getElementById('spot-type').textContent = s.type;
+  document.getElementById('spot-cap').textContent = s.capacity ? ('Cap: ' + s.capacity) : '';
+  updateArrow();
+}
+
+function updateArrow(){
+  const s = spots[currentIndex];
+  if (!s) return;
+  const b = PU.bearing(origin, s);
+  const rot = (b - heading + 360) % 360;
+  document.getElementById('ar-arrow').style.transform = 'rotate(' + rot + 'deg)';
+}
+
+function cycle(dir){
+  if (!spots.length) return;
+  currentIndex = (currentIndex + dir + spots.length) % spots.length;
+  renderSpot();
+}
+
+function runSearch(){
+  document.getElementById('spot-name').textContent = 'Searching…';
+  setTimeout(function () {
+    computeSpots();
+    currentIndex = 0;
+    renderSpot();
+  }, 350);
+}
+
+document.getElementById('btn-search').addEventListener('click', runSearch);
+document.getElementById('sim-voice').addEventListener('click', runSearch);
+document.getElementById('btn-next').addEventListener('click', function () { cycle(1); });
+document.getElementById('btn-prev').addEventListener('click', function () { cycle(-1); });
+document.getElementById('sim-tap').addEventListener('click', function () { cycle(1); });
+document.getElementById('sim-gesture').addEventListener('click', function () { cycle(-1); });
+document.getElementById('btn-list').addEventListener('click', function () {
+  alert(spots.map(function (s) { return s.name + ' — ' + formatDist(s.dist) + ' — ' + s.type; }).join('\n') || 'Run a search first.');
+});
+
+// Simulated compass heading slider — stands in for DeviceOrientationEvent,
+// which most phone browsers gate behind a user gesture + HTTPS anyway.
+const headingSlider = document.getElementById('sim-heading');
+headingSlider.addEventListener('input', function () {
+  heading = Number(headingSlider.value);
+  document.getElementById('heading-val').textContent = heading + '°';
+  const inner = document.getElementById('compass-inner');
+  inner.style.transform = 'translateX(' + (-heading / 360 * 480) + 'px)';
+  updateArrow();
+});
+
+// Optional camera passthrough — getUserMedia needs HTTPS or localhost.
+// On a plain-http LAN demo this will fail; we fall back to a status message
+// instead of a broken video element.
+let camOn = false;
+document.getElementById('sim-cam').addEventListener('click', async function () {
+  const video = document.getElementById('cam-layer');
+  const status = document.getElementById('cam-status');
+  if (camOn) {
+    const stream = video.srcObject;
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    video.srcObject = null;
+    video.classList.add('hidden');
+    camOn = false;
+    status.textContent = 'Camera passthrough stopped.';
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    status.textContent = 'Camera API unavailable on this origin (needs HTTPS or localhost). Showing HUD without passthrough.';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    video.srcObject = stream;
+    video.classList.remove('hidden');
+    camOn = true;
+    status.textContent = 'Camera passthrough live (demo only).';
+  } catch (e) {
+    status.textContent = 'Camera permission denied or unavailable — continuing without passthrough (expected on plain http).';
+  }
+});
+
+function tickClock(){
+  document.getElementById('hud-clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+setInterval(tickClock, 1000);
+tickClock();
+
+computeSpots();
+renderSpot();
+</script>
+</body>
+</html>
