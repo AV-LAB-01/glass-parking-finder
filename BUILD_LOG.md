@@ -9,3 +9,7 @@
 - Added seven regression tests (14 total). Final npm test: 14 passed, 0 failed. Final npm run build: passed. node --check: all six project JS/MJS files outside dist and protected stubs passed.
 - Generated index/demo local references, precache assets, inline JavaScript syntax and source/output equality passed.
 - Physical phone/glasses, real browser layout, worker lifecycle, GPS/network/camera and notifications remain untested. Auth/billing remain placeholders. No network requests, installs, publishing or Unreal-stub changes.
+
+## 2026-11-02 — re-verify (claude, light pass)
+- Verified: `npm test` (node --test) -> 14/14 pass. Nothing failing; no code changes.
+- Committed hub-generated AGENTS.md / AUTOPILOT-HANDOFF.md / source-of-truth.htm / style-sheets/ that were untracked. Not pushed.

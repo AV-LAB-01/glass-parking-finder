@@ -1,0 +1,47 @@
+{
+ "HERO": "a P sign glyph inside a rounded square with a direction chevron",
+ "items": [
+  {
+   "id": "ui-p-glyph",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "The P glyph with direction chevron. Glanceable lime-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous lime line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, lime #84CC16, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Park Finder P0 build, ui set."
+  },
+  {
+   "id": "ui-price-tag",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Price and type tag set: car park, street, disabled bay, EV. Glanceable lime-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous lime line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, lime #84CC16, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Park Finder P0 build, ui set."
+  },
+  {
+   "id": "ui-full",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Full and closed glyphs. Glanceable lime-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous lime line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, lime #84CC16, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Park Finder P0 build, ui set."
+  },
+  {
+   "id": "ui-arrived",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Arrived tick glyph. Glanceable lime-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous lime line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0F172A, text #FFFFFF, lime #84CC16, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Park Finder P0 build, ui set."
+  },
+  {
+   "id": "store-lifestyle",
+   "group": "store",
+   "w": 768,
+   "h": 1344,
+   "prompt": "Person walking from a car park wearing glasses. Glanceable lime-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous lime line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Full-bleed composition, palette panel #0F172A, text #FFFFFF, lime #84CC16, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 768×1344. For the Park Finder P0 build, store set."
+  },
+  {
+   "id": "environment-car-park",
+   "group": "environment",
+   "w": 1344,
+   "h": 768,
+   "prompt": "Multi-storey entrance seen from a driver view. Glanceable lime-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous lime line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Full-bleed composition, palette panel #0F172A, text #FFFFFF, lime #84CC16, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1344×768. For the Park Finder P0 build, environment set."
+  }
+ ]
+}
