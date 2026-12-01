@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Glass Parking Finder",
+  "description": "AR parking finder for smart glasses. Find nearest parking spots with real-time HUD overlay, compass arrows, and meter reminders.",
+  "appearance": {
+    "theme_color": "#84CC16",
+    "icon": {
+      "src": "icon-192.png",
+      "type": "monochrome"
+    }
+  }
+}
